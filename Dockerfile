@@ -89,6 +89,23 @@ RUN set -e \
 USER root
 # ------------------------------------------------------------------------------
 
+# --- Playwright browser --------------------------------------------------------
+# Chromium and the system packages it needs, for the versions the apps use, so a
+# job doesn't download them. The apps keep their own "playwright install" step: it
+# finds the browser here and is done in seconds, and an app with a version that is
+# not in this list still downloads its own. Add a version when an app moves on.
+ARG PLAYWRIGHT_VERSIONS="1.66.1"
+RUN set -e; \
+    node_bin="$(dirname "$(command -v node || ls -d /opt/*toolcache/node/*/x64/bin/node | sort -V | tail -1)")"; \
+    export PATH="$node_bin:$PATH"; \
+    for v in $PLAYWRIGHT_VERSIONS; do \
+        npx -y "playwright@$v" install-deps chromium; \
+        sudo -u runner -H env "PATH=$PATH" npx -y "playwright@$v" install chromium; \
+    done; \
+    rm -rf /var/lib/apt/lists/* /root/.npm /home/runner/.npm; \
+    ls /home/runner/.cache/ms-playwright
+# ------------------------------------------------------------------------------
+
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
