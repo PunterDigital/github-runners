@@ -56,6 +56,9 @@ sudo apparmor_parser -r /etc/apparmor.d/punter-runner-docker
 echo 'DOCKER_APPARMOR=punter-runner-docker' >> .env
 ```
 
+The image is very large. Look with `df -h` that the disk has about 150 GB free before the first build, which can take more than half
+an hour. Build it first (`docker compose build`), while the old runners still work.
+
 To start or update, at a moment when no job runs:
 
 ```sh
