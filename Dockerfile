@@ -1,6 +1,9 @@
-FROM catthehacker/ubuntu:full-latest
+# full-latest (Ubuntu 26.04) of 22 December 2026. Fixed, so a rebuild gives the same image.
+# To raise it: README.md, "Versions".
+FROM catthehacker/ubuntu@sha256:50662463510b33eb4c603f7662f17485aceffb80f3d339ebc11d4b062399b430
 
-ARG RUNNER_VERSION=2.334.0
+ARG RUNNER_VERSION=2.339.1
+ARG RUNNER_SHA256=54f810059f43463d2caf9d57fec2fc04fab8f57fd207c6d77be57ff7f07ba11f
 
 USER root
 
@@ -9,16 +12,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         curl jq sudo ca-certificates git \
     && rm -rf /var/lib/apt/lists/*
 
-# Ensure runner user exists (catthehacker base already ships one) with sudo + docker group access
+# Ensure runner user exists (catthehacker base already ships one) with sudo.
+# Sudo reaches no further than the container: it gets no rights on the machine.
 RUN id -u runner >/dev/null 2>&1 || useradd -m -s /bin/bash runner \
-    && echo "runner ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/runner \
-    && (getent group docker || groupadd docker) \
-    && usermod -aG docker runner
+    && echo "runner ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/runner
 
 # Download and extract the GitHub Actions runner
 WORKDIR /actions-runner
 RUN curl -fsSL -o runner.tar.gz \
         "https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz" \
+    && echo "${RUNNER_SHA256}  runner.tar.gz" | sha256sum -c - \
     && tar xzf runner.tar.gz \
     && rm runner.tar.gz \
     && ./bin/installdependencies.sh \
